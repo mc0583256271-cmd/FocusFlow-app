@@ -38,7 +38,7 @@ def load_jwt_secret(env: Mapping[str, str] = os.environ, production: bool = sett
     if len(secret) < MIN_JWT_SECRET_LENGTH:
         if production:
             raise RuntimeError(f"JWT_SECRET_KEY must be at least {MIN_JWT_SECRET_LENGTH} characters")
-        logger.warning("JWT_SECRET_KEY is shorter than %d characters.", MIN_JWT_SECRET_LENGTH)
+        logger.warning("JWT_SECRET_KEY is shorter than the recommended 32 characters.")
     return secret
 
 
