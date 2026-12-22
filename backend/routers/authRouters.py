@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 
 from controllers.authControllers import (
     change_password as change_password_controller,
@@ -7,19 +7,23 @@ from controllers.authControllers import (
     logout_user as logout_user_controller,
     register_user as register_user_controller,
 )
+from rate_limit import LOGIN_RATE_LIMIT, REGISTER_RATE_LIMIT, limiter
 from schemas.auth import AccountDelete, PasswordChange, UserLogin, UserRegister
 from security import CurrentToken, get_current_token
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
 
+# Per-IP limits; the per-email lockout after failed logins (LoginFailureModel) applies as well.
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-async def register_user(user: UserRegister):
+@limiter.limit(REGISTER_RATE_LIMIT)
+async def register_user(request: Request, user: UserRegister):
     return await register_user_controller(user)
 
 
 @router.post("/login", status_code=status.HTTP_200_OK)
-async def login_user(user: UserLogin):
+@limiter.limit(LOGIN_RATE_LIMIT)
+async def login_user(request: Request, user: UserLogin):
     return await login_user_controller(user)
 
 

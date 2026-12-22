@@ -12,6 +12,8 @@ services:
     environment:
       - MONGO_URI=${MONGO_URI:-mongodb://mongo:27017}
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-focusflow-local-development-only}
+      # nginx (frontend) appends the client IP to X-Forwarded-For; used for per-IP rate limiting.
+      - FORWARDED_CLIENT_IP_POSITION=1
     depends_on:
       - mongo
     restart: unless-stopped
