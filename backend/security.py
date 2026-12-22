@@ -2,6 +2,7 @@ import logging
 import os
 import secrets
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -12,14 +13,36 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from models.authModels import RevokedTokenModel, UserModel
+from settings import settings
 
 logger = logging.getLogger("focusflow.security")
 
-# No hard-coded fallback: a default secret in public code would let anyone forge tokens.
-# Without JWT_SECRET_KEY a random per-process secret is used, so tokens stop working after a restart.
-JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY") or secrets.token_urlsafe(48)
-if not os.getenv("JWT_SECRET_KEY"):
-    logger.warning("JWT_SECRET_KEY is not set; using a random secret for this process only.")
+# HS256 keys should be at least as long as the hash output (32 bytes).
+MIN_JWT_SECRET_LENGTH = 32
+
+
+def load_jwt_secret(env: Mapping[str, str] = os.environ, production: bool = settings.is_production) -> str:
+    """Return the signing key from JWT_SECRET_KEY.
+
+    No hard-coded fallback: a default secret in public code would let anyone forge tokens.
+    In production (APP_ENV=production) the key is required and must be at least 32 characters;
+    in development a missing key is replaced by a random per-process secret (tokens stop working
+    after a restart) and a short key only logs a warning.
+    """
+    secret = env.get("JWT_SECRET_KEY", "")
+    if not secret:
+        if production:
+            raise RuntimeError("JWT_SECRET_KEY is required when APP_ENV=production")
+        logger.warning("JWT_SECRET_KEY is not set; using a random secret for this process only.")
+        return secrets.token_urlsafe(48)
+    if len(secret) < MIN_JWT_SECRET_LENGTH:
+        if production:
+            raise RuntimeError(f"JWT_SECRET_KEY must be at least {MIN_JWT_SECRET_LENGTH} characters")
+        logger.warning("JWT_SECRET_KEY is shorter than %d characters.", MIN_JWT_SECRET_LENGTH)
+    return secret
+
+
+JWT_SECRET_KEY = load_jwt_secret()
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_DURATION = timedelta(hours=1)
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -67,7 +90,7 @@ async def get_current_token(
             credentials.credentials,
             JWT_SECRET_KEY,
             algorithms=[JWT_ALGORITHM],
-            options={"require": ["sub", "exp", "jti"]},
+            options={"require": ["sub", "exp", "iat", "jti"]},
         )
         subject = payload.get("sub")
         if not isinstance(subject, str):
