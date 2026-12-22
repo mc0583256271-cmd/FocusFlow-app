@@ -1,0 +1,13 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+filterwarnings = [
+    # Warnings from third-party test tooling (mongomock, the Starlette test client).
+    "ignore::DeprecationWarning:mongomock.*",
+    "ignore:Using `httpx` with `starlette.testclient`",
+]
+
+[tool.bandit]
+# `bandit -r . -c pyproject.toml`: application code only; no rule is skipped.
+exclude_dirs = ["tests", ".venv", "venv"]

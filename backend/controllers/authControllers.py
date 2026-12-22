@@ -66,7 +66,8 @@ async def login_user(user: UserLogin):
 		"email": db_user["email"],
 		"display_name": db_user["display_name"],
 		"access_token": create_access_token(str(db_user["_id"]), db_user.get("token_version", 0)),
-		"token_type": "bearer",
+		# Bandit B105 false positive: OAuth2 token type name, not a secret.
+		"token_type": "bearer",  # nosec B105
 	}
 
 
@@ -89,7 +90,8 @@ async def change_password(payload: PasswordChange, token: CurrentToken):
 	await _verify_password(token, payload.current_password)
 	token_version = await UserModel.update_password(token.user_id, pwd_context.hash(payload.new_password))
 	# Older tokens (other devices) are now invalid; this device gets a fresh one.
-	return {"access_token": create_access_token(str(token.user_id), token_version), "token_type": "bearer"}
+	# Bandit B105 false positive: token type name.
+	return {"access_token": create_access_token(str(token.user_id), token_version), "token_type": "bearer"}  # nosec B105
 
 
 async def delete_account(payload: AccountDelete, token: CurrentToken) -> Response:

@@ -70,3 +70,10 @@ dist/
 # Misc
 *.tmp
 *.bak
+
+# Coverage data
+.coverage
+.coverage.*
+
+# Security scan reports
+*.sarif
