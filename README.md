@@ -98,7 +98,7 @@ Report vulnerabilities privately – see [SECURITY.md](SECURITY.md).
 | Bandit (backend, SARIF uploaded) | same | a finding of medium severity **and** medium confidence or higher |
 | pip-audit (`backend/requirements.txt`) | same | a vulnerability has a fixed version |
 | npm audit (`--omit=dev`) | same | a high or critical vulnerability in a runtime dependency |
-| Trivy image scan, backend and frontend (SARIF uploaded) | same, and in [`ci.yml`](.github/workflows/ci.yml) **before** images are pushed to GHCR | a CRITICAL/HIGH vulnerability with a fix available |
+| Trivy image scan, backend and frontend (fixable findings uploaded as SARIF; the full list, unfixed included, is in the job log) | same, and in [`ci.yml`](.github/workflows/ci.yml) **before** images are pushed to GHCR | a CRITICAL/HIGH vulnerability with a fix available |
 | Trivy config (Dockerfiles, compose) | `security.yml` | a HIGH/CRITICAL misconfiguration |
 | Gitleaks (full git history) | `security.yml`, pre-commit | any finding |
 | Backend security tests (pytest) | `ci.yml`, every push and PR | any failing test |
@@ -118,6 +118,9 @@ Report vulnerabilities privately – see [SECURITY.md](SECURITY.md).
   every request.
 * **`APP_ENV=production` must be set in the deployment** for the strict JWT-secret check and to turn
   off the API docs; without it the server runs in development mode.
+* **Unfixed OS vulnerabilities are not blocking.** The Debian base of the backend image has HIGH
+  findings with no fixed package yet; they are listed in the Trivy job log and are picked up by
+  Dependabot's base-image updates once Debian ships fixes.
 * **The CSP allows `'wasm-unsafe-eval'`** because MediaPipe runs as WebAssembly, and the YouTube
   IFrame API script.
 * **Static analysis and dependency scans** reduce, but do not rule out, vulnerabilities.
