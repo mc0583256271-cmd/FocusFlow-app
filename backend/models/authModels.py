@@ -12,7 +12,8 @@ class UserModel:
 
 	@staticmethod
 	async def find_by_id(user_id: ObjectId):
-		return await db.users.find_one({"_id": user_id}, {"_id": 1, "token_version": 1})
+		# Bandit B105 false positive: projection flag, not a password.
+		return await db.users.find_one({"_id": user_id}, {"_id": 1, "token_version": 1})  # nosec B105
 
 	@staticmethod
 	async def find_with_password(user_id: ObjectId):
@@ -24,7 +25,8 @@ class UserModel:
 			"email": email,
 			"password": password_hash,
 			"display_name": display_name,
-			"token_version": 0,
+			# Bandit B105 false positive: token counter, not a password.
+			"token_version": 0,  # nosec B105
 		}
 		result = await db.users.insert_one(user_document)
 		user_document["_id"] = result.inserted_id
@@ -35,8 +37,10 @@ class UserModel:
 	async def update_password(user_id: ObjectId, password_hash: str) -> int:
 		user = await db.users.find_one_and_update(
 			{"_id": user_id},
-			{"$set": {"password": password_hash}, "$inc": {"token_version": 1}},
-			projection={"token_version": 1},
+			# Bandit B105 false positive: counter increment.
+			{"$set": {"password": password_hash}, "$inc": {"token_version": 1}},  # nosec B105
+			# Bandit B105 false positive: projection flag.
+			projection={"token_version": 1},  # nosec B105
 			return_document=True,
 		)
 		return user.get("token_version", 0)
