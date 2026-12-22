@@ -1,5 +1,14 @@
 node_modules
 dist
+coverage
+.vite
+.cache
 .git
 .env
 .env.*
+*.log
+*.sarif
+# Tests are not part of the image
+src/**/*.test.js
+Dockerfile
+.dockerignore

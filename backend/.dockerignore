@@ -17,3 +17,14 @@ __pycache__/
 .idea/
 Dockerfile
 .dockerignore
+
+# Tests, dev tooling and local data are not part of the image
+tests/
+requirements-dev.txt
+pyproject.toml
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+*.sarif
+*.log
